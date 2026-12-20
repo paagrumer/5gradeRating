@@ -31,7 +31,7 @@ Think of it as Euro NCAP, but for cybersecurity rather than crash safety.
 
 The framework gives a vehicle a cybersecurity rating on a scale of **0 to 5 stars**, reported to three decimal places. The rating is built from the ECUs inside the car, the small computers that run braking, the engine, infotainment and the doors. Each ECU is scored on its own, and those scores are combined into a single figure for the whole vehicle. Every step rests on international standards (ISO/SAE 21434, ISO 26262 and CVSS), so two assessors given the same inputs reach the same result.
 
-**Component Stars.** Each ECU undergoes a structured penetration testing campaign whose depth scales with its ASIL. Its **star score**, shown in the tool as the Component Stars (CS), comes from the CVSS severity of the confirmed findings: findings are grouped by category, the worst finding in each category is kept, and the three worst categories set the score. A clean ECU scores a full 5.00. Any confirmed finding caps the score at 4.75, and a finding of CVSS 7.0 or higher halts the assessment until it is fixed and re-tested.
+**Component Stars.** Each ECU undergoes a structured penetration testing campaign whose depth scales with its ASIL. Its **star score**, shown in the tool as the Component Stars (CS), comes from the CVSS severity of the confirmed findings: findings are grouped by category, the worst finding in each category is kept, and the three worst categories set the score. A clean ECU scores a full 5.00. Any confirmed finding caps the score at 4.750, and a finding of CVSS 7.0 or higher halts the assessment until it is fixed and re-tested.
 
 **Vehicle Stars.** Each ECU also carries a **weight** that reflects how critical and exposed it is. The weight comes from Table H.8 of ISO/SAE 21434, where the **impact** (from the ASIL, raised one level if the ECU handles personal data) meets the **attack feasibility** (from the CVSS exploitability of its findings, adjusted for network reach and for a proven segmentation gateway). The vehicle rating `R`, shown in the tool as the Vehicle Stars (VS), is the weighted average of the star scores:
 
@@ -41,11 +41,11 @@ R = Sum(star score x weight) / Sum(weight)
 
 A weakness in a high-weight ECU pulls the rating down sharply, while the same weakness in a low-weight ECU barely moves it. The **highest risk value**, the largest weight among the ECUs with a finding, is reported alongside `R`. It points to the ECU to treat first, so a single weak component remains visible and cannot be averaged away unnoticed.
 
-**What the rating is not.** It is a point-in-time observation of residual vulnerability exposure against a defined test campaign. It does not measure organisational maturity, process quality or resistance to unknown attacks. A 5.00 means no finding was recorded in the tested set on that date, not that the component has no vulnerabilities.
+**What the rating is not.** It is a point-in-time observation of residual vulnerability exposure against a defined test campaign. It does not measure organisational maturity, process quality or resistance to unknown attacks. A 5.000 means no finding was recorded in the tested set on that date, not that the component has no vulnerabilities.
 
 | Stars | | Meaning |
 |---|---|---|
-| 5 | ★★★★★ | No finding recorded in the tested campaign (exactly 5.00) |
+| 5 | ★★★★★ | No finding recorded in the tested campaign (exactly 5.000) |
 | 4 | ★★★★☆ | Minor residual findings |
 | 3 | ★★★☆☆ | Moderate residual exposure |
 | 2 | ★★☆☆☆ | Significant residual exposure |
@@ -56,9 +56,9 @@ A finding of CVSS 7.0 or higher produces no rating at all: the assessment halts 
 
 ## 🧠 High-level view of the rating framework
 
-<img width="1910" height="978" alt="image" src="https://github.com/user-attachments/assets/c4b1f918-d3a6-4589-bedd-175d3e046f23" />
+<img width="1910" height="978" alt="High-level view of the rating framework" src="https://github.com/user-attachments/assets/c4b1f918-d3a6-4589-bedd-175d3e046f23" />
 
-The diagram below details the **Compute the Rating** step of the high-level view, carried out by the authorised authority on the collected state-of-the-art attacks.
+The diagram below details steps 4 and 5 of the model flow, **Compute the Component Rating** and **Compute the Vehicle Rating**, carried out by the authorised authority on the findings of the state-of-the-art attacks.
 
 ```mermaid
 flowchart LR
@@ -84,7 +84,7 @@ flowchart LR
 The quickest way to explore the framework is the web tool. It needs no installation and no dependencies.
 
 - **Open it directly.** Download `Framework/standalone_V8.html` from this repository and open it in any modern browser. Everything runs locally in the page.
-- **Or launch the hosted copy.** If GitHub Pages is enabled for this repository, the tool is served at `https://paagrumer.github.io/5gradeRating/Framework/standalone_V8.html`.
+- **Or launch the hosted copy** at [paagrumer.github.io/5gradeRating](https://paagrumer.github.io/5gradeRating/Framework/standalone_V8.html).
 
 The tool has eight tabs:
 
@@ -106,7 +106,7 @@ The tool ships in two equivalent forms. Both run the identical model in any mode
 
 `standalone_V8.html` is the inlined version of `index.html` and its modules, so the two are functionally identical. The modules load in a fixed order (config, ui, architecture, rating, simulation, validation), because each one builds on the previous.
 
-## 📁 File Structure
+## 📁 File structure
 
 ```bash
 ├── Framework/
@@ -125,15 +125,15 @@ The tool ships in two equivalent forms. Both run the identical model in any mode
 ## 🔁 Reproducing the published results
 
 <p align="center">
-  <img src="assets/fleet-rating.svg" alt="Typical fleet mean rating: 3.65 out of 5 stars" width="480">
+  <img width="616" height="410" alt="Typical fleet mean rating: 3.646 out of 5 stars" src="https://github.com/user-attachments/assets/e2207a4d-890e-449e-a054-275aeacd0e48" />
 </p>
 
 Every number in the journal article can be reproduced from this tool.
 
 | Result | Where to find it | Expected value |
 |---|---|---|
-| Reference vehicle rating | Simplified example | `R = 90.32 / 28 = 3.23` (3.226 in the tool) over 19 cybersecurity-relevant ECUs (25 in total) |
-| Typical modern vehicle fleet | Simulator, **Reset to paper**, seed `21434`, 10,000 vehicles | mean `3.65`, median `3.65`, standard deviation `0.48`, min `1.86`, max `5.00` |
+| Reference vehicle rating | Simplified example | `R = 90.323 / 28 = 3.226` (3.23 in Table 3 of the journal) over 19 cybersecurity-relevant ECUs (25 in total) |
+| Typical modern vehicle fleet | Simulator, **Reset to paper**, seed `21434`, 10,000 vehicles | mean `3.646`, median `3.653`, standard deviation `0.484`, min `1.859`, max `5.000` |
 | Sensitivity analysis (D1 to D6) | Model validation | every table and value of Section IV.C of the journal |
 | Simulator checks (S1, S2) | Model validation | 30 seeds give a mean of `3.649` (SD `0.005`). From 0% to 100% findings the mean falls from `5.000` to `0.954` |
 | Rule checks | Verification & Validation | all automated checks pass |
@@ -154,13 +154,13 @@ The simulator is driven by the settings below, all defined in `config.js` under 
 | `gatewayByDomain` | Share of whitelist, blacklist and no gateway within each domain. |
 | `piaProbability` | Probability that a component handles personal data. |
 | `vulnProbMode` | How the vulnerability probability is set: `manual`, `features` (derived from the selected security features) or `featuresRandom` (a seeded random feature set per vehicle). |
-| `vulnProbability` | Probability that a component carries findings. Either 0 (a perfect fleet, every vehicle scores 5.00) or at least 5%, since a residual risk below 5% cannot be claimed once a weakness is possible. |
+| `vulnProbability` | Probability that a component carries findings. Either 0 (a perfect fleet, every vehicle scores 5.000) or at least 5%, since a residual risk below 5% cannot be claimed once a weakness is possible. |
 | `securityFeatures` | Catalogue of mitigations (secure boot, HSM, SecOC, IDS and others). Starting from 100% for an unsecured ECU, each enabled feature lowers the vulnerability probability, down to a floor of 5%. The weights are illustrative and pending industry calibration. |
 | `vulnRange` | Lower and upper CVSS base score for generated findings, drawn from the achievable CVSS v3.1 scores in that interval. The upper bound is at most 6.9, because 7.0 or higher halts the assessment. |
 | `findingsPerEcu` | Number of findings per vulnerable ECU, 1 to 3 by default, each in a different category. |
 | `seed` | Seed of the random generator. The same seed and settings reproduce the same fleet. |
 
-## Component Domains
+## Component domains
 
 Each ECU belongs to a domain. The domain mix sets the share of ECUs drawn from each domain when a fleet is generated.
 
@@ -182,13 +182,13 @@ Each ECU belongs to a domain. The domain mix sets the share of ECUs drawn from e
    - any finding of 7.0 or higher: **critical**, the assessment halts and no score is given
    - any finding from 5.3 to 6.9: **worst case**, `X = C0`
    - all findings below 5.3: one category `X = C0`, two categories `X = 0.6 C0 + 0.4 C1`, three categories `X = 0.6 C0 + 0.3 C1 + 0.1 C2`
-4. The star score is `s = -0.725 X + 5`, clamped to `[0, 5]`. A clean component scores `5.00`, and any finding caps it at `4.75` (the 5% residual rule).
+4. The star score is `s = -0.725 X + 5`, clamped to `[0, 5]`. A clean component scores `5.000`, and any finding caps it at `4.750` (the 5% residual rule).
 
 ### Impact from ASIL
 
 The ASIL of a component sets the **impact rating** (the row of Table H.8). ISO/SAE 21434 derives impact from four categories (safety, financial, operational and privacy). The framework anchors it on safety through the ASIL, because the ASIL is a single value that persists to vehicle integration and is recorded in the safety case.
 
-| ASIL Level | Impact rating |
+| ASIL level | Impact rating |
 |---|---|
 | QM | Negligible |
 | A | Moderate |
@@ -220,7 +220,7 @@ where `AV`, `AC`, `PR` and `UI` are the CVSS exploitability metrics (attack vect
 | High | 2.96 to 3.89 |
 | Medium | 2.00 to 2.95 |
 | Low | 1.06 to 1.99 |
-| Very low | 0.12 to 1.05 |
+| Very Low | 0.12 to 1.05 |
 
 The ratings and ranges are taken verbatim from ISO/SAE 21434:2021, Table G.8.
 
@@ -272,7 +272,7 @@ The impact rating (rows) and the final attack feasibility rating (columns) meet 
 R = Sum(s x w) / Sum(w)
 ```
 
-over the cybersecurity-relevant components, where `s` is each component's star score and `w` its weight. Components flagged critical are reported and held out of the average. The highest risk value, the largest weight among the components with a finding, is reported next to `R` and points to the component to treat first.
+over the cybersecurity-relevant components, where `s` is each component's star score and `w` its weight. Components flagged critical are reported and held out of the average, and the vehicle receives no rating until they are treated.. The highest risk value, the largest weight among the components with a finding, is reported next to `R` and points to the component to treat first.
 
 ## ▶️ Using the simulator
 
