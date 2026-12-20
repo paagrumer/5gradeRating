@@ -56,16 +56,16 @@ A finding of CVSS 7.0 or higher produces no rating at all: the assessment halts 
 
 ## 🧠 High-level view of the rating framework
 
-![image](https://github.com/user-attachments/assets/1dd12d54-c210-4cbb-a520-4dcfd454195c)
+<img width="1910" height="978" alt="image" src="https://github.com/user-attachments/assets/c4b1f918-d3a6-4589-bedd-175d3e046f23" />
 
 The diagram below details the **Compute the Rating** step of the high-level view, carried out by the authorised authority on the collected state-of-the-art attacks.
 
 ```mermaid
 flowchart LR
-    A["Collecting<br/>State-of-the-art attacks"] -- "Input" --> B
-    subgraph CR["Compute the Rating (Authorised Authority)"]
+    A["State-of-the-art attacks<br/>(campaign scaled by ASIL)"] -- "Input" --> B
+    subgraph CR["Compute the Component and Vehicle Rating (Authorised Authority)"]
         direction LR
-        B["Confirmed findings<br/>(CVSS vectors)"] --> C["Star score s<br/>s = −0.725·X + 5"]
+        B["Confirmed findings<br/>(CVSS vectors)"] --> C["Component rating<br/>s = −0.725·X + 5"]
         B --> D["Exploitability E<br/>Table G.8"]
         D --> F["Network-interaction<br/>shift"]
         F --> G["Gateway<br/>credit"]
