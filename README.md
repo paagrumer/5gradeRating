@@ -16,7 +16,7 @@
 A browser-based implementation of a five-star rating that expresses the **residual vulnerability exposure** of automotive components and vehicles, grounded in the methodologies from:
 
 - 📄 [An Automotive Cybersecurity Maturity Level Assessment Programme (2023)](https://www.researchgate.net/publication/372140215)
-- 📄 [Computing an Automotive Cybersecurity Maturity Level Assessment Programme (2024)](https://www.researchgate.net/publication/376231070)
+- 📄 [Computing an Automotive Cybersecurity Maturity Level Assessment Programme (2023)](https://www.researchgate.net/publication/376231070)
 - 📄 A Proof of Concept of an NCAP-Inspired Automotive Cybersecurity Rating Grounded in ISO/SAE 21434 (journal article, under review at IEEE Access)
 
 ---
@@ -29,17 +29,17 @@ Think of it as Euro NCAP, but for cybersecurity rather than crash safety.
 
 ## ⭐ What the rating is
 
-The framework gives a vehicle a cybersecurity rating on a scale of **0 to 5 stars**, reported to two decimal places. The rating is built from the ECUs inside the car, the small computers that run braking, the engine, infotainment and the doors. Each ECU is scored on its own, and those scores are combined into a single figure for the whole vehicle. Every step rests on international standards (ISO/SAE 21434, ISO 26262 and CVSS), so two assessors given the same inputs reach the same result.
+The framework gives a vehicle a cybersecurity rating on a scale of **0 to 5 stars**, reported to three decimal places. The rating is built from the ECUs inside the car, the small computers that run braking, the engine, infotainment and the doors. Each ECU is scored on its own, and those scores are combined into a single figure for the whole vehicle. Every step rests on international standards (ISO/SAE 21434, ISO 26262 and CVSS), so two assessors given the same inputs reach the same result.
 
-**Component Stars.** Each ECU undergoes a structured penetration testing campaign whose depth scales with its ASIL. Its **star score** comes from the CVSS severity of the confirmed findings: findings are grouped by category, the worst finding in each category is kept, and the three worst categories set the score. A clean ECU scores a full 5.00. Any confirmed finding caps the score at 4.75, and a finding of CVSS 7.0 or higher halts the assessment until it is fixed and re-tested.
+**Component Stars.** Each ECU undergoes a structured penetration testing campaign whose depth scales with its ASIL. Its **star score**, shown in the tool as the Component Stars (CS), comes from the CVSS severity of the confirmed findings: findings are grouped by category, the worst finding in each category is kept, and the three worst categories set the score. A clean ECU scores a full 5.00. Any confirmed finding caps the score at 4.75, and a finding of CVSS 7.0 or higher halts the assessment until it is fixed and re-tested.
 
-**Vehicle Stars.** Each ECU also carries a **weight** that reflects how critical and exposed it is. The weight comes from Table H.8 of ISO/SAE 21434, where the **impact** (from the ASIL, raised one level if the ECU handles personal data) meets the **attack feasibility** (from the CVSS exploitability of its findings, adjusted for network reach and for a proven segmentation gateway). The vehicle rating is the weighted average of the star scores:
+**Vehicle Stars.** Each ECU also carries a **weight** that reflects how critical and exposed it is. The weight comes from Table H.8 of ISO/SAE 21434, where the **impact** (from the ASIL, raised one level if the ECU handles personal data) meets the **attack feasibility** (from the CVSS exploitability of its findings, adjusted for network reach and for a proven segmentation gateway). The vehicle rating `R`, shown in the tool as the Vehicle Stars (VS), is the weighted average of the star scores:
 
 ```
 R = Sum(star score x weight) / Sum(weight)
 ```
 
-A weakness in a high-weight ECU pulls the rating down sharply, while the same weakness in a low-weight ECU barely moves it. The star score of every ECU is reported alongside `R`, so a single weak component remains visible and cannot be averaged away unnoticed.
+A weakness in a high-weight ECU pulls the rating down sharply, while the same weakness in a low-weight ECU barely moves it. The **highest risk value**, the largest weight among the ECUs with a finding, is reported alongside `R`. It points to the ECU to treat first, so a single weak component remains visible and cannot be averaged away unnoticed.
 
 **What the rating is not.** It is a point-in-time observation of residual vulnerability exposure against a defined test campaign. It does not measure organisational maturity, process quality or resistance to unknown attacks. A 5.00 means no finding was recorded in the tested set on that date, not that the component has no vulnerabilities.
 
@@ -75,6 +75,7 @@ flowchart LR
         I["Impact<br/>ASIL + PIA"] --> W
         C --> R["Vehicle rating<br/>R = Σ(s·w) / Σw"]
         W --> R
+        W --> H["Highest risk value<br/>ECU to treat first"]
     end
 ```
 
@@ -82,37 +83,41 @@ flowchart LR
 
 The quickest way to explore the framework is the web tool. It needs no installation and no dependencies.
 
-- **Open it directly.** Download `standalone.html` from this repository and open it in any modern browser. Everything runs locally in the page.
-- **Or launch the hosted copy.** If GitHub Pages is enabled for this repository, the tool is served at `https://paagrumer.github.io/5gradeRating/standalone.html`.
+- **Open it directly.** Download `Framework/standalone_V8.html` from this repository and open it in any modern browser. Everything runs locally in the page.
+- **Or launch the hosted copy.** If GitHub Pages is enabled for this repository, the tool is served at `https://paagrumer.github.io/5gradeRating/Framework/standalone_V8.html`.
 
-The tool has six tabs:
+The tool has eight tabs:
 
 - **Architecture** shows how the same ECUs are reorganised across distributed, domain and zonal vehicle generations.
 - **Non-technical** explains the rating in plain language for managers, regulators and consumers.
 - **Technical** documents every rule, formula and design decision, with the standard it comes from.
+- **Literature** lists the standards and papers behind the model and its validation, and where each one is used.
 - **Simplified example** rates one reference vehicle end to end, with every CVE linked to its NVD record, so the Component Stars and Vehicle Stars can be checked by hand.
 - **Simulator** generates thousands of synthetic vehicles and reports how the rating is distributed across the fleet. **Reset to paper** loads the exact configuration from the journal.
 - **Verification & Validation** runs the automated test suite live, so the rules can be checked the moment the page loads.
+- **Model validation** runs the sensitivity analysis of the journal (D1 to D6) on the same 10,000 vehicles, plus two checks of the simulator (S1 for the seed, S2 for the vulnerability probability), with CSV and LaTeX export.
 
 ## 🏗️ How it is built
 
 The tool ships in two equivalent forms. Both run the identical model in any modern browser.
 
-- **`standalone.html`** is a single self-contained file with everything inlined. Open it or share it as is.
+- **`standalone_V8.html`** is a single self-contained file with everything inlined. Open it or share it as is.
 - **`index.html` plus its modules** is the same tool split into files for readability. Keep the files together in one folder and open `index.html`.
 
-`standalone.html` is the inlined version of `index.html` and its modules, so the two are functionally identical. The modules load in a fixed order (config, ui, architecture, rating, simulation), because each one builds on the previous.
+`standalone_V8.html` is the inlined version of `index.html` and its modules, so the two are functionally identical. The modules load in a fixed order (config, ui, architecture, rating, simulation, validation), because each one builds on the previous.
 
 ## 📁 File Structure
 
 ```bash
-├── standalone.html   # Single self-contained tool (open in a browser)
-├── index.html        # The same tool, loads the modules below
-├── config.js         # Every number and rule input: ECUs, categories, ASIL to impact, Tables G.8 and H.8, shifts, gateway credit, thresholds, simulator defaults
-├── ui.js             # Tab navigation
-├── architecture.js   # The vehicle architecture diagrams
-├── rating.js         # Component star score, weights, gateway credit, vehicle rating and their tests
-├── simulation.js     # Fleet simulator, statistics, charts and CSV exports
+├── Framework/
+│   ├── standalone_V8.html   # Single self-contained tool (open in a browser)
+│   ├── index.html           # The same tool, loads the modules below
+│   ├── config.js            # Every number and rule input: ECUs, categories, ASIL to impact, Tables G.8 and H.8, shifts, gateway credit, thresholds, simulator defaults
+│   ├── ui.js                # Tab navigation
+│   ├── architecture.js      # The vehicle architecture diagrams
+│   ├── rating.js            # Component star score, weights, gateway credit, vehicle rating and their tests
+│   ├── simulation.js        # Fleet simulator, statistics, charts and CSV exports
+│   └── validation.js        # Model validation: sensitivity analysis D1 to D6, simulator checks S1 and S2, CSV and LaTeX export
 ├── car.png
 ├── README.md
 ```
@@ -127,8 +132,10 @@ Every number in the journal article can be reproduced from this tool.
 
 | Result | Where to find it | Expected value |
 |---|---|---|
-| Reference vehicle rating | Simplified example | `R = 90.32 / 28 = 3.23` over 19 cybersecurity-relevant ECUs (25 in total) |
+| Reference vehicle rating | Simplified example | `R = 90.32 / 28 = 3.23` (3.226 in the tool) over 19 cybersecurity-relevant ECUs (25 in total) |
 | Typical modern vehicle fleet | Simulator, **Reset to paper**, seed `21434`, 10,000 vehicles | mean `3.65`, median `3.65`, standard deviation `0.48`, min `1.86`, max `5.00` |
+| Sensitivity analysis (D1 to D6) | Model validation | every table and value of Section IV.C of the journal |
+| Simulator checks (S1, S2) | Model validation | 30 seeds give a mean of `3.649` (SD `0.005`). From 0% to 100% findings the mean falls from `5.000` to `0.954` |
 | Rule checks | Verification & Validation | all automated checks pass |
 
 Runs are seeded with a single random generator (mulberry32), so the same settings and seed reproduce the same fleet exactly. The seed is written into every CSV export.
@@ -150,7 +157,7 @@ The simulator is driven by the settings below, all defined in `config.js` under 
 | `vulnProbability` | Probability that a component carries findings. Either 0 (a perfect fleet, every vehicle scores 5.00) or at least 5%, since a residual risk below 5% cannot be claimed once a weakness is possible. |
 | `securityFeatures` | Catalogue of mitigations (secure boot, HSM, SecOC, IDS and others). Starting from 100% for an unsecured ECU, each enabled feature lowers the vulnerability probability, down to a floor of 5%. The weights are illustrative and pending industry calibration. |
 | `vulnRange` | Lower and upper CVSS base score for generated findings, drawn from the achievable CVSS v3.1 scores in that interval. The upper bound is at most 6.9, because 7.0 or higher halts the assessment. |
-| `findingsPerEcu` | Number of findings per vulnerable ECU, for example 1 to 3. |
+| `findingsPerEcu` | Number of findings per vulnerable ECU, 1 to 3 by default, each in a different category. |
 | `seed` | Seed of the random generator. The same seed and settings reproduce the same fleet. |
 
 ## Component Domains
@@ -169,7 +176,7 @@ Each ECU belongs to a domain. The domain mix sets the share of ECUs drawn from e
 
 ### Component star score
 
-1. Group the confirmed findings by category (Networks, Software, Cryptography, Diagnostics, Physical, Access-Control) and keep only the worst CVSS in each category.
+1. Group the confirmed findings into the nine categories of CSCS '23 (Network, Diagnostic, Software, Environment, Artificial Intelligence, Cryptography, Fault Injection (HW), Side Channel (HW), Other) and keep only the worst CVSS in each category.
 2. Sort the categories worst first and keep the top three: `C0`, `C1`, `C2`.
 3. Combine them into `X`:
    - any finding of 7.0 or higher: **critical**, the assessment halts and no score is given
@@ -230,7 +237,7 @@ For a component with a finding, the feasibility rating is shifted by how far a c
 | `E-D` | +1 | ECU-to-Domain, communicates across domain boundaries. |
 | `E-C` | +2 | ECU-to-Connectivity, reaches an externally connected domain. |
 
-The shifted rating is capped at **High**.
+The shifted rating is capped at **High**. The journal writes these levels as Iso, ECU⇌ECUx, ECU⇌Dom and ECU⇌ConOut (Table 3).
 
 ### Gateway mitigation credit
 
@@ -265,13 +272,13 @@ The impact rating (rows) and the final attack feasibility rating (columns) meet 
 R = Sum(s x w) / Sum(w)
 ```
 
-over the cybersecurity-relevant components, where `s` is each component's star score and `w` its weight. Components flagged critical are reported and held out of the average.
+over the cybersecurity-relevant components, where `s` is each component's star score and `w` its weight. Components flagged critical are reported and held out of the average. The highest risk value, the largest weight among the components with a finding, is reported next to `R` and points to the component to treat first.
 
 ## ▶️ Using the simulator
 
-Open `standalone.html` (or `index.html`) and go to the **Simulator** tab. Set the fleet size, the ECUs per vehicle, the domain, ASIL, interaction and gateway mixes, the PIA probability, the vulnerability probability (manually or from the security features), the CVSS range and the seed, then run. **Reset to paper** restores the typical modern vehicle from the journal.
+Open `standalone_V8.html` (or `index.html`) and go to the **Simulator** tab. Set the fleet size, the ECUs per vehicle, the domain, ASIL, interaction and gateway mixes, the PIA probability, the vulnerability probability (manually or from the security features), the CVSS range and the seed, then run. **Reset to paper** restores the typical modern vehicle from the journal.
 
-Results can be exported as CSV, one row per vehicle or one row per component. Because runs are seeded, the same settings and seed reproduce the same fleet every time.
+Results can be exported as CSV, one row per vehicle, one row per component, or the chart data. Because runs are seeded, the same settings and seed reproduce the same fleet every time. The **Model validation** tab reproduces the sensitivity analysis of the journal and exports its tables as CSV or LaTeX.
 
 ---
 
